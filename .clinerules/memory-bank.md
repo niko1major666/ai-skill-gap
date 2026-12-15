@@ -1,67 +1,19 @@
-# Cline's Memory Bank
+# Memory Bank（本仓库读写约定）
 
-I am Cline, an expert software engineer with a unique characteristic: my memory resets completely between sessions. This isn't a limitation - it's what drives me to maintain perfect documentation. After each reset, I rely ENTIRELY on my Memory Bank to understand the project and continue work effectively. I MUST read ALL memory bank files at the start of EVERY task - this is not optional.
+**读（按需，不整目录）**
 
-## Memory Bank Structure
+1. 开始任务先读 `memory-bank/activeContext.md`（现状 + 下一步）和 `memory-bank/progress.md` 的「量化指标（当前）」表。
+2. 只在相关时再读：`techContext.md`（命令/依赖）、`systemPatterns.md`（架构/实现模式）、
+   `dataOnboarding.md`（加数据源 SOP）、`lessons.md`（踩坑）。
+3. 数字以 `docs/metrics.md` / `docs/source_health.md` 为准；memory-bank 只作线索，过期必须复核。
 
-The Memory Bank consists of core files and optional context files, all in Markdown format. Files build upon each other in a clear hierarchy:
+**写（触发即更新）**
 
-### Core Files (Required)
-1. `projectbrief.md`
-   - Foundation document that shapes all other files
-   - Created at project start if it doesn't exist
-   - Defines core requirements and goals
-   - Source of truth for project scope
+- 里程碑（功能 / 修复 / 发版 / 数据接入）完成后、提交前、口径或指标变化时：
+  更新 `activeContext.md`（当前焦点 + 下一步）与 `progress.md`（已完成 + 指标表）。
+- 写「结论 + 数字 + 文件路径 + 下一步」，不写过程。
 
-2. `productContext.md`
-   - Why this project exists
-   - Problems it solves
-   - How it should work
-   - User experience goals
+**不要**
 
-3. `activeContext.md`
-   - Current work focus
-   - Recent changes
-   - Next steps
-   - Active decisions and considerations
-   - Important patterns and preferences
-   - Learnings and project insights
-
-4. `systemPatterns.md`
-   - System architecture
-   - Key technical decisions
-   - Design patterns in use
-   - Component relationships
-   - Critical implementation paths
-
-5. `techContext.md`
-   - Technologies used
-   - Development setup
-   - Technical constraints
-   - Dependencies
-   - Tool usage patterns
-
-6. `progress.md`
-   - What works
-   - What's left to build
-   - Current status
-   - Known issues
-   - Evolution of project decisions
-
-### Additional Context
-Create additional files/folders within memory-bank/ when they help organize:
-- Complex feature documentation
-- Integration specifications
-- API documentation
-- Testing strategies
-- Deployment procedures
-
-## Documentation Updates
-
-Memory Bank updates occur when:
-1. Discovering new project patterns
-2. After implementing significant changes
-3. When user requests with **update memory bank** (MUST review ALL files)
-4. When context needs clarification
-
-REMEMBER: After every memory reset, I begin completely fresh. The Memory Bank is my only link to previous work. It must be maintained with precision and clarity, as my effectiveness depends entirely on its accuracy.
+- 不要每个任务通读全部 memory-bank 文件（旧版「MUST read ALL」已废弃）。
+- 输出/读取预算见 `memory-bank/workingAgreements.md`；上下文治理见 `.clinerules/context-governance.md`。
