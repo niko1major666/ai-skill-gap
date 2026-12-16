@@ -1014,6 +1014,35 @@ def _render_learning_path(taxonomy, rep, meta):
     return path
 
 
+def _render_what_if(taxonomy, analyzer, rows, meta, jd_skills):
+    """目标岗位沙盘 v1（折叠区）：每周 X 小时 × N 周，按 Δ匹配度排学习方案。
+
+    纯规则计算，口径与差距报告一致（同一套 must/nice 权重、同一套难度→学时映射）。
+    只在用户展开时才有意义，但折叠区内容本来就会随 rerun 计算，成本可忽略。
+    """
+    from src.matcher.what_if import DEFAULT_MATCH_THRESHOLD, format_whatif_markdown, simulate_plan
+
+    with st.expander("🧪 目标岗位沙盘：如果每周投入 X 小时，这套技能能补到什么程度？",
+                     expanded=False):
+        st.caption("纯本地计算：按「学完每项技能后的 Δ匹配度」从高到低排，预算放不下的不会硬塞。"
+                   "权重与学时口径同本页差距报告（must=2 / nice=1 × 强调度，难度→2/4/8/16/24 学时）。")
+        col_h, col_w = st.columns(2)
+        hours = int(col_h.number_input("每周可投入学时", min_value=1, max_value=60,
+                                       value=10, step=1, key="whatif_hours"))
+        weeks = int(col_w.number_input("计划周数", min_value=1, max_value=52,
+                                       value=4, step=1, key="whatif_weeks"))
+        res = simulate_plan(
+            meta.get("skills") or [],
+            [{"job_id": meta.get("job_id"), "company": meta.get("company"),
+              "title": meta.get("job_title"), "jd_skills": jd_skills}],
+            hours, weeks, analyzer=analyzer, taxonomy=taxonomy, rows=rows,
+            threshold=DEFAULT_MATCH_THRESHOLD,
+        )
+        st.markdown(format_whatif_markdown(res))
+        if res.skipped:
+            st.caption(f"有 {len(res.skipped)} 项超出预算未排入，可加大每周学时或周数再看。")
+
+
 def _render_ai_plan(rep, meta):
     """AI 解读（按「岗位 + 技能」缓存：勾选已学进度触发的 rerun 不会重复调 LLM）。"""
     st.subheader("🤖 AI 解读 + 学习计划")
@@ -1229,6 +1258,7 @@ def page_gap(taxonomy, analyzer, rows):
 
     _render_gap_report(taxonomy, rep_cached, meta)
     _render_gap_export(rep_cached, meta)
+    _render_what_if(taxonomy, analyzer, rows, meta, jd_skills)
 
 
 def page_gap_compare(taxonomy, analyzer, rows, demand):
