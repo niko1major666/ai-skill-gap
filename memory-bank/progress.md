@@ -1,6 +1,7 @@
 # 进度（Progress）
 
 ## 什么能用（已完成）
+- ✅ 发行 v1.12.0（2026-11-13）：首屏 UI + 技能图谱（Hero/三步/5 KPI/Top20 横条/新技能速览/技能查询）、目标岗位沙盘 v1（`what_if.py`，Δ匹配度排序 + 可投岗位增量，差距报告页折叠区）、技能需求周报（`weekly_pulse.py` → `docs/weekly_pulse.md`）、爬虫健康探针（`crawler_health.py`，16 源只读探测 + 可选 dry-run 邮件）、图像 JD POC（`poc_image_jd.py`，无 key 优雅退出、mask_pii 打码）；测试 386→474 快测（+88），语料与指标口径未动。
 - ✅ 发行 v1.11.0（2026-11-13）：**补移动端技能族 7 项**（iOS / Android / Swift / Kotlin / Objective-C / Flutter / React Native）——v1.8.0 起挂账的「小红书 ios/android/swift/oc/sdk 别名核对」结论是**整族词条缺失**（不是别名写错）：小红书 59 条零技能里 74.6% 属「疑似词表缺词」，top token 为 ios 17 / android 8 / swift 7 / objective-c 5。补词条后零技能 **339→311（8.0%→7.3%）**、技术岗零技能 **322→294（8.8%→8.0%）**、小红书 **59→41（8.8%→6.2%）**；金标抽取 F1 不变（test 0.9565 / 全量 0.9123），skill_pair Recall@5 不变（MRR 0.9229→0.9208）；学习资源 106→113 项；测试 383→386。踩坑见 [`memory-bank/lessons.md`](lessons.md) 第 8 条（技能名不要带「开发」这类通用词，会污染 TF-IDF 匹配）
 - ✅ v1.7.0 工程加固：脚本根路径与 `uv` 不再写死本机路径（4 个脚本）、公司别名显式映射（`字节`→`字节跳动`，精确整串）、`.gitignore` 覆盖 secrets/.env/证书、`tests/test_no_hardcoded_paths.py` 防回退；新增 `docs/source-triage-v1.7.md`（14 源体检基线：4240 条 / 79 家 / 14 来源，发布覆盖 73.0%，零技能 8.0%，重复 id 0 条）
 - ✅ 数据采集：4240 条真实 JD / 79 家公司（腾讯/字节/小米/DeepSeek/华为/Kimi/MiniMax/快手/小红书/美团/滴滴/哔哩哔哩 + 英文科技岗位），含部门/发布时间与 `source` / `crawl_time` / `first_seen_at` / `last_seen_at` / `is_active` 新鲜度字段
@@ -65,7 +66,7 @@
 | KB 技能覆盖 | 168/168 技能可在 JD 中命中；168 = 161 + v1.11.0 移动端 7（原 161 = 147 + 新增 16 - 合并 2） |
 | 学习资源覆盖 | 113/168 技能（67.3%），共 129 条资源 |
 | 回归基线 | 抽取 F1 0.9565(test)/0.9123(全量)、TF-IDF Recall@5 0.9750/0.2200；`docs/metrics.md` 自动生成 |
-| 测试 | 386 用例（384 快测 + 2 slow nightly）；覆盖率以 CI 3.12 结果为准，门槛 55% |
+| 测试 | 477 用例（474 快测 + 3 slow nightly）；覆盖率以 CI 3.12 结果为准，门槛 55% |
 
 ## 待构建（按价值）
 1. 阿里/智谱数据补充（需探查招聘渠道）
