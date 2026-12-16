@@ -397,8 +397,119 @@ def _proxy_jd_skills(taxonomy, target, rows, demand):
     return out, sources
 
 
+# ---- 首屏「技能图谱」----
+# v1.11.0 补进词表的移动端技能族（7 条）：首屏「新技能速览」固定展示这 7 个。
+# 依据见 data/kb/skill_taxonomy.yaml 同名注释——补之前词表里一条移动端技能都没有，
+# 客户端/App 岗 JD 里的 ios / android / swift / objective-c 全都抽不出来。
+MOBILE_SKILL_IDS = (
+    "PROG.SWIFT",
+    "PROG.KOTLIN",
+    "PROG.OBJC",
+    "ENGINEERING.IOS",
+    "ENGINEERING.ANDROID",
+    "ENGINEERING.FLUTTER",
+    "ENGINEERING.REACTNATIVE",
+)
+
+_HOME_STEPS = (
+    ("① 看图谱", "Top 20 高频技能横向条形 + 类别分布，条越长说明这门技能越硬通货。"),
+    ("② 查技能", "在「技能查询」里选一个技能，看需求占比、所属类别和 Top 5 在招公司。"),
+    ("③ 做诊断", "切到左侧「差距报告」，选公司 → 选岗位 → 生成差距清单与学习路径。"),
+)
+
+
+@st.cache_data
+def _learning_resource_stats_cached(path: str, mtime_ns: int, size: int) -> tuple[int, int]:
+    """学习资源库统计：(资源条数, 覆盖技能数)。
+
+    只解析 data/kb/learning_resources.yaml，刻意不走 load_engine()：后者要建
+    TfidfMatcher，会把 sklearn 的冷导入开销（1.5–4.5s）带进首屏。
+    """
+    import yaml
+
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return 0, 0
+    entries = [e for e in (data.get("resources") or []) if isinstance(e, dict)]
+    items = sum(len(e.get("items") or []) for e in entries)
+    return items, len(entries)
+
+
+def learning_resource_stats() -> tuple[int, int]:
+    return _learning_resource_stats_cached(*_file_fingerprint("data/kb/learning_resources.yaml"))
+
+
+def _skill_counts(rows) -> Counter:
+    """每个技能被多少条 JD 提到（分母是当前筛选下的全部 JD，含零技能岗位）。"""
+    cnt = Counter()
+    for r in rows:
+        cnt.update(set(r.get("skills") or []))
+    return cnt
+
+
+def _render_graph_hero(rows) -> None:
+    """首屏 Hero：这个页面能干什么 + 语料规模（空语料也给一句人话，不留白屏）。"""
+    n_jobs = len(rows)
+    n_company = len({r.get("company") for r in rows if r.get("company")})
+    latest = max((r.get("last_seen_at") or "" for r in rows), default="")
+    if n_jobs:
+        lead = f"从 <b>{n_jobs}</b> 条真实 JD 里抽出的技能需求：先看清市场要什么，再查自己的差距。"
+        facts = f"<b>{n_jobs}</b> 条 JD · <b>{n_company}</b> 家公司"
+        if latest:
+            facts += f" · 最近抓取 {_fmt_time(latest)}"
+    else:
+        lead = "语料库还是空的：先跑一次数据构建，图谱会自动出现在这里。"
+        facts = ""
+    st.markdown(
+        '<div style="background:linear-gradient(120deg,#1f6feb 0%,#123a78 100%);'
+        'border-radius:14px;padding:20px 26px;color:#ffffff;">'
+        '<div style="font-size:1.55em;font-weight:700;">🎯 AI 岗位技能图谱</div>'
+        f'<div style="margin-top:8px;font-size:0.96em;opacity:0.95;">{lead}</div>'
+        f'<div style="margin-top:10px;font-size:0.82em;opacity:0.8;">{facts}</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_home_steps() -> None:
+    """三步上手：图谱 → 技能查询 → 差距报告，替第一次打开的人指路。"""
+    cols = st.columns(len(_HOME_STEPS))
+    for col, (title, desc) in zip(cols, _HOME_STEPS):
+        col.markdown(
+            '<div style="background:#f6f9ff;border:1px solid #dbe6fb;border-radius:10px;'
+            'padding:12px 14px;min-height:88px;">'
+            f'<div style="font-weight:700;color:#1f3a5f;">{title}</div>'
+            f'<div style="margin-top:6px;color:#555;font-size:0.86em;line-height:1.55;">{desc}</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+
+
+def _render_graph_kpis(rows, demand) -> None:
+    """KPI 行：JD / 公司 / 来源 / 技能 / 学习资源数（都来自轻量索引，不碰 load_engine）。"""
+    res_items, res_skills = learning_resource_stats()
+    kpis = [
+        ("JD 数量", f"{len(rows)}"),
+        ("覆盖公司", f"{len({r.get('company') for r in rows if r.get('company')})}"),
+        ("数据来源", f"{len({r.get('source') for r in rows if r.get('source')})}"),
+        ("技能种类", f"{len(demand)}"),
+        ("学习资源", f"{res_items}"),
+    ]
+    for col, (label, value) in zip(st.columns(len(kpis)), kpis):
+        col.metric(label, value)
+    st.caption(f"学习资源库覆盖 {res_skills} 个技能、共 {res_items} 条课程 / 书 / 论文，"
+               "在「差距报告」页按你的缺口优先级推荐。")
+
+
 def page_graph(taxonomy, rows):
-    st.header("技能图谱")
+    """首屏「技能图谱」：Hero + 三步上手 + KPI + Top20 + 新技能速览 + 技能查询。
+
+    整页只用规则抽取结果（load_core / extract_corpus），**不得调用 load_engine()**：
+    那会 import sklearn（冷启动 1.5–4.5s），首屏不值得为它等。
+    """
+    _render_graph_hero(rows)
+    _render_home_steps()
     if not rows:
         st.warning("暂无数据，请先运行 `python -m src.data.build_dataset`")
         return
@@ -410,18 +521,15 @@ def page_graph(taxonomy, rows):
         rows = [r for r in rows if r["company"] == company]
 
     demand = compute_demand(rows)
-    c1, c2, c3 = st.columns(3)
-    c1.metric("JD 数量", len(rows))
-    c2.metric("技能种类", len(demand))
-    c3.metric("覆盖公司", len({r["company"] for r in rows}))
+    counts = _skill_counts(rows)
+    _render_graph_kpis(rows, demand)
 
     import pandas as pd
 
     st.subheader("高频技能 Top 20")
-    top = sorted(demand.items(), key=lambda x: -x[1])[:20]
-    df = pd.DataFrame({"需求占比": [v for _, v in top]},
-                      index=[_skill_name(taxonomy, sid) for sid, _ in top])
-    st.bar_chart(df)
+    _render_top_skills_chart(taxonomy, demand)
+    _render_new_skills(taxonomy, rows, counts)
+    _render_skill_query(taxonomy, rows, demand, counts)
 
     st.subheader("技能类别分布")
     cat_cnt = Counter()
@@ -451,6 +559,123 @@ def page_graph(taxonomy, rows):
 
     if st.checkbox("显示技能共现网络"):
         st.components.v1.html(_cooccurrence_html(taxonomy, rows), height=560, scrolling=True)
+
+
+def _render_top_skills_chart(taxonomy, demand, top_n: int = 20) -> None:
+    """Top N 高频技能：横向条形 + 百分比标签（altair 是 streamlit 自带依赖，不新增包）。"""
+    import altair as alt
+    import pandas as pd
+
+    top = sorted(demand.items(), key=lambda x: (-x[1], x[0]))[:top_n]
+    if not top:
+        st.info("当前筛选下没有抽到任何技能")
+        return
+    data = pd.DataFrame({
+        "技能": [_skill_name(taxonomy, sid) for sid, _ in top],
+        "需求占比": [round(v * 100, 1) for _, v in top],
+    })
+    vmax = float(data["需求占比"].max()) if len(data) else 0.0
+    base = alt.Chart(data).encode(
+        x=alt.X("需求占比:Q", title="提及该技能的 JD 占比（%）",
+                scale=alt.Scale(domain=[0, round(vmax * 1.18 + 1, 1)]),
+                axis=alt.Axis(format=".0f")),
+        y=alt.Y("技能:N", sort="-x", title=None, axis=alt.Axis(labelLimit=220)),
+    )
+    bars = base.mark_bar(color="#1f6feb", cornerRadiusEnd=3).encode(
+        tooltip=[alt.Tooltip("技能:N", title="技能"),
+                 alt.Tooltip("需求占比:Q", title="需求占比 %", format=".1f")],
+    )
+    labels = base.mark_text(align="left", dx=4, baseline="middle",
+                            color="#1f3a5f", fontSize=11).encode(
+        text=alt.Text("需求占比:Q", format=".1f"),
+    )
+    st.altair_chart((bars + labels).properties(height=max(360, 23 * len(data))),
+                    width="stretch")
+    top_name, top_ratio = top[0]
+    st.caption(f"最抢手：{_skill_name(taxonomy, top_name)} —— 当前筛选下 {top_ratio * 100:.1f}% "
+               "的 JD 提到它（分母含零技能岗位）。")
+
+
+def _render_new_skills(taxonomy, rows, counts) -> None:
+    """「新技能速览」：v1.11.0 补的移动端 7 项在当前筛选下的需求占比。"""
+    import pandas as pd
+
+    st.subheader("🆕 新技能速览（移动端 7 项）")
+    st.caption("v1.11.0 补进词表的移动端技能族：客户端 / App 岗最常要；补之前词表里一条移动端技能都没有，"
+               "JD 里的 ios / android / swift / objective-c 全部抽不出来。")
+    total = len(rows) or 1
+    data = []
+    for sid in MOBILE_SKILL_IDS:
+        sk = taxonomy.by_id(sid)
+        n = counts.get(sid, 0)
+        data.append({
+            "技能": sk.name if sk else sid,
+            "类别": sk.category_name if sk else "未知",
+            "提及 JD 数": n,
+            "需求占比": round(100 * n / total, 1),
+        })
+    df = pd.DataFrame(data).sort_values("需求占比", ascending=False, ignore_index=True)
+    st.dataframe(df, hide_index=True, column_config={
+        "需求占比": st.column_config.ProgressColumn(
+            "需求占比", min_value=0, max_value=100, format="%.1f%%"),
+    })
+
+
+def _company_skill_ranking(rows, sid, top_n: int = 5) -> list[dict]:
+    """某技能的在招公司榜：按「该公司 JD 里提到它的比例」降序（同比例看提及数）。"""
+    by_company: dict[str, list] = {}
+    for r in rows:
+        company = str(r.get("company") or "")
+        if company:
+            by_company.setdefault(company, []).append(r)
+    out = []
+    for company, group in by_company.items():
+        hit = sum(1 for r in group if sid in set(r.get("skills") or []))
+        if not hit:
+            continue
+        out.append({
+            "公司": company,
+            "提及 JD 数": hit,
+            "该公司 JD 数": len(group),
+            "提及占比": round(100 * hit / len(group), 1),
+        })
+    out.sort(key=lambda d: (-d["提及占比"], -d["提及 JD 数"], d["公司"]))
+    return out[:top_n]
+
+
+def _render_skill_query(taxonomy, rows, demand, counts) -> None:
+    """「技能查询」：选一个技能 → 需求占比 / 类别 / Top 5 公司在要。"""
+    import pandas as pd
+
+    st.subheader("🔍 技能查询")
+    st.caption("选一个技能，看它有多抢手、属于哪一类、哪些公司在要。")
+    if not demand:
+        st.info("当前筛选下没有抽到任何技能")
+        return
+    ids = sorted(demand, key=lambda sid: (-demand[sid], _skill_name(taxonomy, sid)))
+    sid = st.selectbox(
+        "选择一个技能", ids, key="graph_skill_query",
+        format_func=lambda s: f"{_skill_name(taxonomy, s)}（{demand.get(s, 0) * 100:.1f}%）",
+    )
+    sk = taxonomy.by_id(sid)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("需求占比", f"{demand.get(sid, 0) * 100:.1f}%")
+    c2.metric("提及 JD 数", counts.get(sid, 0))
+    c3.metric("技能类别", sk.category_name if sk else "未知")
+    st.caption(
+        f"技能 ID：{sid}"
+        f" · 学习难度 {_stars(int(getattr(sk, 'difficulty', 0) or 0), 4)}"
+        f" · 重要度 {_stars(int(getattr(sk, 'importance', 0) or 0), 5)}"
+    )
+    top5 = _company_skill_ranking(rows, sid, top_n=5)
+    if top5:
+        st.markdown("**🏢 Top 5 在招公司**（按该公司 JD 的提及占比排序）")
+        st.dataframe(pd.DataFrame(top5), hide_index=True, column_config={
+            "提及占比": st.column_config.ProgressColumn(
+                "提及占比", min_value=0, max_value=100, format="%.0f%%"),
+        })
+    else:
+        st.caption("当前筛选下没有公司提到这个技能。")
 
 
 def _cooccurrence_html(taxonomy, rows):
