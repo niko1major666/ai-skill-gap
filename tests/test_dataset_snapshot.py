@@ -17,9 +17,9 @@ JOBS = ROOT / "data" / "processed" / "jobs.jsonl"
 STATS = ROOT / "data" / "processed" / "build_stats.json"
 TAX = ROOT / "data" / "kb" / "skill_taxonomy.yaml"
 
-EXPECTED_ROWS = 4240
+EXPECTED_ROWS = 4596
 EXPECTED_COMPANIES = 79
-EXPECTED_UNIQUE_COMPANY_TITLE = 4018
+EXPECTED_UNIQUE_COMPANY_TITLE = 4364
 REQUIRED_FIELDS = {"job_id", "title", "company", "jd_text", "source",
                    "first_seen_at", "last_seen_at", "is_active"}
 
@@ -66,7 +66,7 @@ def test_company_title_duplication_rate(jobs):
 
 @pytest.mark.slow
 def test_full_corpus_extraction_coverage(jobs):
-    """全语料抽取（约 10s）：v1.11.0 补移动端 7 词条后 168/168 命中，零技能 7.3%。
+    """全语料抽取（约 10s）：v1.12 语料刷新后 167/168 命中（`ENGINEERING.DVC` 语料未出现），零技能 12.6%。
 
     标记 slow：PR 只跑快测，nightly 跑全量（见 .github/workflows/nightly.yml）。
     """
@@ -82,5 +82,5 @@ def test_full_corpus_extraction_coverage(jobs):
     assert len(hit) >= 159, f"语料技能覆盖下降：{len(hit)}/{len(tax.all_skills())}"
     ratio = zero / len(jobs)
     # 零技能占比区间：v1.10.x 主动剔除职能/非软件岗（含千问精判 260 条）后，
-    # 全站从 22.7% 一路降到 8.0%。区间随语料构成收紧；放宽会掩盖"又混进非技术岗"。
+    # 全站从 22.7% 一路降到 8.0%；v1.12 语料刷新后为 12.6%（579 条）。区间随语料构成收紧；放宽会掩盖"又混进非技术岗"。
     assert 0.05 <= ratio <= 0.13, f"零技能岗位占比异常：{ratio:.1%}"

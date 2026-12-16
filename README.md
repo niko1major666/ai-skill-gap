@@ -10,7 +10,7 @@
 
 > **上传一份简历，告诉你目标 AI 岗位还差什么、先学什么。**
 >
-> **4240** 条真实 AI 岗位 JD · **79** 家公司 · **16** 个招聘源 · **168** 项技能 · **113** 项学习资源，
+> **4596** 条真实 AI 岗位 JD · **79** 家公司 · **15** 个招聘源 · **168** 项技能 · **113** 项学习资源，
 > 全部来自公开招聘信息；免注册、免登录，上传前明确告知数据外发边界。
 
 [**🚀 在线体验**](https://hdwqwu3howppf2z2xv9i2q.streamlit.app/) ·
@@ -35,7 +35,7 @@
 ## 三步上手（在线版，无需安装）
 
 1. **简历匹配** — 粘贴简历文本或上传 PDF/Word，自动解析技能与经历
-2. **选岗位** — 从 4240 条 JD 中按公司 / 关键词搜索，选中要投的那个
+2. **选岗位** — 从 4596 条 JD 中按公司 / 关键词搜索，选中要投的那个
 3. **看差距报告** — 匹配度、缺口清单、学习路径；可导出 Markdown / Word，也可收藏岗位
 
 > 首次访问若遇 Streamlit Cloud 休眠，需唤醒 1–3 分钟；也可用下方「快速开始」在本地跑。
@@ -46,7 +46,7 @@
 JD 写得含糊（「熟悉分布式训练优先」到底是硬门槛还是加分项？），
 学习资源又散落各处，很容易把时间投在错误的方向上。
 
-这个项目把「招聘市场实际需要什么」数据化：从 16 个公开招聘渠道采集 4240 条 JD，
+这个项目把「招聘市场实际需要什么」数据化：从 15 个公开招聘渠道采集 4596 条 JD，
 抽取 168 项技能并区分 must / nice，再与你的简历逐项比对，输出一份可执行的补强清单。
 
 > 作者背景：非科班大四学生，转投 AI+ 岗位。系统不预设具体专业背景，任何专业均可直接使用。
@@ -125,7 +125,7 @@ ai-skill-gap/
 │   ├── extractor/      SiameseUIE / BERT-NER / 规则基线
 │   ├── matcher/        TF-IDF / BGE / gap 分析 / jd_requirements(must 判定) / job_neighbors(零技能代理)
 │   │                   / learning_path(规则学习路径) / job_compare(多岗对比) / job_recommender(反向推荐) / strength_profile(技能画像) / job_favorites(岗位收藏)
-│   ├── crawler/        13 个爬虫模块 / 14 个数据源（腾讯/字节/小米社招/小米校招/DeepSeek/Kimi/MiniMax/快手/小红书/哔哩哔哩/滴滴/美团/华为 + 英文科技岗位）
+│   ├── crawler/        16 个爬虫模块 / 15 个数据源（腾讯/字节/小米社招/小米校招/DeepSeek/Kimi/MiniMax/快手/小红书/哔哩哔哩/滴滴/美团/华为 + 英文科技岗位）
 │   └── app/            Streamlit 三页面 + report_export（报告导出）
 ├── scripts/            setup_env / check_env / merge_jobs / recrawl_all / recalc_importance / eval_all(评测) / source_health(来源健康) / validate_kb(KB 校验)
 ├── tests/              pytest（383 用例：381 快测 + 2 slow，slow 留给 nightly）
@@ -288,7 +288,7 @@ Streamlit Community Cloud 的应用在一段时间无人访问后会休眠（sle
 
 ## 八、数据采集与爬虫
 
-### 数据源总览（4240 条 / 79 家公司，清洗去重后；原始 ? 条，标题过滤剔除 6 条非 AI 工程岗）
+### 数据源总览（4596 条 / 79 家公司 / 15 个来源，清洗去重后；合并原始 5478 条，标题过滤剔除 8 条非 AI 工程岗）
 
 | 数据源 | 平台 / 接口 | 技术方案 | 条数 | 部门/发布时间 |
 |---|---|---|---|---|
@@ -310,7 +310,7 @@ Streamlit Community Cloud 的应用在一段时间无人访问后会休眠（sle
 | 华为 | career.huawei.com 公开 GET + 51job 尝试 | requests + Playwright | 2 | ❌ 门户已枯竭，第三方 AI 岗极少 |
 | 英文科技岗位 | HuggingFace `tech-job-postings` 数据集 | `download_tech_jobs.py` | 600 | ❌ |
 
-> 表中「条数」为各渠道**原始抓取量**（合计 ? 条）；去重后 4240 条按公司分布：快手 1395、小红书 1283、美团 669、小米 647、腾讯 475、滴滴 387、字节跳动 220、哔哩哔哩 194、MiniMax 49、DeepSeek 33、Kimi 30、华为 2、英文 448。
+> 表中「条数」为各渠道**原始抓取量**（合计 ? 条）；去重后 **4596 条 / 15 个来源**（逐源明细见 [`docs/source_health.md`](docs/source_health.md)）：小红书 916、美团 699、快手 637、小米社招 464、英文科技岗位 400、腾讯 389、滴滴 316、哔哩哔哩 227、字节跳动 202、华为社招 198、小米校招 72、MiniMax 41、Kimi 20、华为校招 8、DeepSeek 7。
 
 > 哔哩哔哩全站 876 条岗位里只有 204 条属于「技术类 / AI类」（其余为产品运营、内容、设计等，42.4% 抽不到任何技能）；爬虫默认只落这部分（`--all` 可保留全站），入语料 194 条（源内正文重复 10 条被 `build_dataset` 去重）。
 
@@ -318,12 +318,15 @@ Streamlit Community Cloud 的应用在一段时间无人访问后会休眠（sle
 
 > 美团社招全站 3231 条里技术类 681 条（零技能 6.0%、平均 6.7 项技能），零售 90.6% / 销售客服 97.0% / 职能 71.1% / 运营 48.1% / 产品 37.0% 零技能；爬虫默认只落「技术类」（`--all` 可保留全站 3231 条），入语料 669 条（源内正文重复 11 条被 `build_dataset` 去重）。校招/实习走 PC 版 `jobType` 过滤（校招 196 条 / 实习 371 条，JD 同样齐全），本轮只接社招。
 
+> 美团校招源（`src/crawler/meituan_campus.py` → `data/raw/meituan_campus_jobs.csv`）本轮抓到 306 条，按 `text_hash` 与美团社招逐条比对**全部重复**，去重后入语料 **0 条**，因此来源数由 16 降为 **15**；爬虫与 `merge_jobs.py` 的 `FILES` / `SOURCE_BY_FILE` 配置保留，等校招出现与社招不重叠的岗位时会自动入库。
+
 ### 数据新鲜度与来源健康
 
 - 岗位新增 `source` / `crawl_time` / `first_seen_at` / `last_seen_at` / `is_active`：`merge_jobs.py` 用文件名映射写入来源、用源 CSV mtime 写入抓取时间；`build_dataset` 不再把所有岗位统一成 `local_csv` 或构建时间。
 - `data/processed/job_freshness.json` 跨构建保留 `first_seen_at`，并把本轮未再出现的 job_id 标为 `active=false`；`jobs.jsonl` 只输出本轮在架岗位。
 - 差距报告页：岗位下拉显示“N 天前更新”，提供「全部 / 近 7 天 / 近 30 天」筛选；超过 30 天未再抓到的岗位显示“可能已下线，投递前请到官网确认”。简历页 Top 10 也新增“更新”列。
-- `docs/source_health.md` 按 14 个来源统计岗位量、公司数、最新抓取、发布时间覆盖、零技能率、超期/已消失数量与健康状态；CI 在 main 上重跑并校验报告不陈旧。
+- `docs/source_health.md` 按 15 个来源统计岗位量、公司数、最新抓取、发布时间覆盖、零技能率、超期/已消失数量与健康状态；CI 在 main 上重跑并校验报告不陈旧。
+- 当前快照：**4596 条 / 79 家 / 15 个来源**；发布时间覆盖 **3729 条（81.1%）**，超 30 天未更新 **643 条（14.0%）**，往期出现过、本轮未在架 **2933 条**；零技能 **579 条（12.6%）**（技术岗零技能 272 条 / 技术岗 3440 条 = 7.9%）。
 
 ```powershell
 # 重新合并 + 构建后生成来源健康报告（含零技能抽取，约 2 秒）
@@ -353,7 +356,7 @@ Streamlit Community Cloud 的应用在一段时间无人访问后会休眠（sle
 ### 复现采集
 
 ```powershell
-# 一键顺序重爬 13 个爬虫 / 14 个数据源（约 20+ 分钟，含 Playwright 交互）
+# 一键顺序重爬 15 个爬虫 / 16 个源 CSV（去重后 15 个来源，约 20+ 分钟，含 Playwright 交互）
 .\.venv\Scripts\python.exe scripts/recrawl_all.py
 
 # 哔哩哔哩（匿名 CSRF，默认只落技术类+AI类；加 --all 保留全站 876 条）
@@ -371,13 +374,13 @@ python -m src.crawler.meituan
 # 小红书（社招 864 + 校招 508，requests 直连，约 1 分钟）
 .\.venv\Scripts\python.exe -m src.crawler.xiaohongshu
 
-# 十四源合并 -> data/raw/all_jobs.csv
+# 源 CSV 合并（16 个文件，去重后 15 个来源）-> data/raw/all_jobs.csv
 .\.venv\Scripts\python.exe scripts/merge_jobs.py
 
 # 清洗 + 去重 + 技能抽取 -> data/processed/jobs.jsonl
 .\.venv\Scripts\python.exe -m src.data.build_dataset --stats
 
-# 来源健康报告（14 个来源的规模 / 发布时间覆盖 / 零技能率 / 超期统计）-> docs/source_health.md
+# 来源健康报告（15 个来源的规模 / 发布时间覆盖 / 零技能率 / 超期统计）-> docs/source_health.md
 .\.venv\Scripts\python.exe scripts/source_health.py
 
 # 语料变化后重算 168 技能重要度（JD 需求占比分档 → importance 1~5）
@@ -392,18 +395,18 @@ python scripts/preflight_new_source.py --source data/raw/ali_ai_jobs.csv
 
 ## 九、量化指标（简历用）
 
-- 采集 JD 数量 / 覆盖公司数（`build_dataset --stats`）：**4240 条 / 79 家**（原始 ? 条 → 过短 7 条 + 非 AI 工程岗 6 条（标题过滤）+ 重复 853 条后；含小红书 1284[社招836+校招448]、快手 1445[社招1179+校招266]、腾讯339、字节261、小米710[社招600+校招110]、美团681[社招技术类681、去重后669]、滴滴423[社招技术类423、去重后387]、哔哩哔哩204[社招87+校招117]、DeepSeek33、Kimi30、MiniMax60、华为2、英文科技岗位600）
+- 采集 JD 数量 / 覆盖公司数（`build_dataset --stats`）：**4596 条 / 79 家 / 15 个来源**（原始 5478 条 → 过短 81 条 + 非 AI 工程岗 8 条（标题过滤）+ 重复 793 条后；按来源：小红书 916、美团 699、快手 637、小米社招 464、英文科技岗位 400、腾讯 389、滴滴 316、哔哩哔哩 227、字节跳动 202、华为社招 198、小米校招 72、MiniMax 41、Kimi 20、华为校招 8、DeepSeek 7；美团校招 306 条与社招正文重复、去重后 0 条）
 - 技能重要度（`recalc_importance.py`，全语料需求占比分档 ≥10%→5 / ≥5%→4 / ≥2%→3 / ≥1%→2 / <1%→1）：Top 为大模型 38.6%、Python 36.8%、智能体 26.4%、Java 20.4%、C++ 19.5%、机器学习 16.9%、深度学习 13.7%、多模态 13.2%（接入美团后 16 项微调：强化学习 4→5、计算机视觉 3→4、Spark 3→4、Hadoop 2→3、Kubernetes 4→3、GCP 3→2、DeepSpeed 2→3、LangChain 2→3、LangGraph 1→2、注意力机制 1→2、模型压缩 1→2、思维链 1→2、具身智能 1→2、世界模型 1→2、Qwen 1→2、偏好对齐 2→3）
-- 知识库覆盖（v1.11.0，168 技能）：**168/168 技能在 4240 条 JD 上可命中**；学习资源 **113/168（67.3%）**；v1.11.0 补移动端 7 项（iOS / Android / Swift / Kotlin / Objective-C / Flutter / React Native，实测占比 Android 3.7%、Kotlin 2.8%、iOS 2.7%、Swift 1.6%），零技能 **339→311（8.0%→7.3%）**，金标 F1 不变（test 0.9565 / 全量 0.9123）；迭代 2 新增技能实测占比：视觉语言模型 6.55%、Function Calling 6.34%、MCP 2.93%、视频生成 2.76%、偏好对齐 2.62%、扩散模型 2.45%、昇腾 1.53%、长上下文 1.44%；「联邦学习」未命中属语料未出现，保留词条
+- 知识库覆盖（168 技能）：**167/168 技能在 4596 条 JD 上可命中（99.4%）**，唯一未命中 `ENGINEERING.DVC`（语料未出现，属语料缺口而非词表缺口，保留词条）；学习资源 **113/168（67.3%）**，共 129 条资源；v1.11.0 补移动端 7 项（iOS / Android / Swift / Kotlin / Objective-C / Flutter / React Native，实测占比 Android 3.7%、Kotlin 2.8%、iOS 2.7%、Swift 1.6%）后零技能曾 339→311（8.0%→7.3%），本轮语料刷新后零技能 **579 条（12.6%）**，金标 F1 不变（test 0.9565 / 全量 0.9123）；迭代 2 新增技能实测占比：视觉语言模型 6.55%、Function Calling 6.34%、MCP 2.93%、视频生成 2.76%、偏好对齐 2.62%、扩散模型 2.45%、昇腾 1.53%、长上下文 1.44%
 - KB 精度修正：`ML.QUANT` 原别名「量化」命中 6.31%，抽样发现多为「可量化/量化指标」→ 改为 name「模型量化」+ `skip_extract: [量化]`（解析侧仍识别「量化」，抽取侧不匹配），真实占比 1.07%、importance 4→2
 - KB 精度修正（迭代 6）：`ENGINEERING.UNITTEST` 原别名含泛化「测试」→ JD 命中 **11.37%（339 条）**，其中 508 条只靠裸「测试」（多为 A/B 测试、渗透测试、性能测试、测试团队）→ 加 `skip_extract: [测试]` 后真实占比 **0.46%（24 条）**、importance 5→1；「单元测试 / unit-test」照常抽取，gold F1 不变（test 0.9565 / 全量 0.9123）
 - 技能抽取 F1（SiameseUIE vs BERT-NER，在 `data/gold/jd_skills_gold.jsonl` 上算 span 级）
-- 需求强度判定（`src/matcher/jd_requirements.py`，4240 条语料实测）：**60.0% 的岗位能识别出 ≥1 项硬性要求（平均 1.80 项/岗）**；来源分布 句内触发词 7340 / 章节归属 974 / 全行业占比兜底 2191。修复前用「全语料需求占比 ≥ 40%」判定，因最高占比仅 38.6%，P0 分组恒为空
+- 需求强度判定（`src/matcher/jd_requirements.py`，v1.11 口径 4240 条语料实测；本轮语料刷新后未重算）：**60.0% 的岗位能识别出 ≥1 项硬性要求（平均 1.80 项/岗）**；来源分布 句内触发词 7340 / 章节归属 974 / 全行业占比兜底 2191。修复前用「全语料需求占比 ≥ 40%」判定，因最高占比仅 38.6%，P0 分组恒为空
 - 零技能岗位兜底（`src/matcher/job_neighbors.py`）：**约 98% 的零技能岗位可用同公司相似岗位代理**（v1.4 口径实测 1228/1252；v1.7.2 语料扩到 339 条后未重算），代理技能中位数 3 项；页面会标注推断来源，不再出现「匹配度 0% 却说已覆盖全部技能」
 - 岗位内强调度：49.2% 的岗位存在被重复提及（tf ≥ 2）的技能，权重按 `base × (1 + ln tf)` 计入匹配度
 - 语义匹配 Recall@5（BGE vs TF-IDF，在 `data/gold/skill_pair_gold.jsonl` 上算）
 - 单次推理延迟（`scripts/benchmark.py`，CPU/GPU 两口径）
-- **回归基线（迭代 3，CI 固化）**：抽取 F1（test 0.9565 / 全量 0.9123，允许退化 1pt）、TF-IDF 匹配 Recall@5（skill_pair 0.9750 / resume_sentence 0.2200，允许退化 2pt）、语料快照（4240 条 / 79 家 / 4018 个唯一「公司+标题」）、KB 覆盖（168/168）；全量指标见 [`docs/metrics.md`](docs/metrics.md)，由 `python scripts/eval_all.py` 生成，CI 在 main 上校验是否过期
+- **回归基线（迭代 3，CI 固化）**：抽取 F1（test 0.9565 / 全量 0.9123，允许退化 1pt）、TF-IDF 匹配 Recall@5（skill_pair 0.9750 / resume_sentence 0.2200，允许退化 2pt）、语料快照（4596 条 / 79 家 / 4364 个唯一「公司+标题」）、KB 覆盖（167/168）；全量指标见 [`docs/metrics.md`](docs/metrics.md)，由 `python scripts/eval_all.py` 生成，CI 在 main 上校验是否过期
 
 ### 已产出：技能抽取 F1 对比（测试集 10 条，span 级）
 
