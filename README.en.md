@@ -10,7 +10,7 @@ English · [中文](README.md)
 
 > **Upload a resume, and get told what a target AI job actually requires — and what to learn first.**
 >
-> **4,596** real AI job postings · **79** companies · **15** recruiting sources · **168** skills ·
+> **4,614** real AI job postings · **79** companies · **15** recruiting sources · **168** skills ·
 > **113** learning resources. All collected from public job boards. No sign-up, no login,
 > and the data-egress boundary is disclosed before any upload.
 
@@ -37,7 +37,7 @@ English · [中文](README.md)
 ## Three steps (hosted demo, nothing to install)
 
 1. **Resume match** — paste resume text or upload a PDF/Word file; skills and experience are parsed automatically
-2. **Pick a job** — search the 4,596 postings by company or keyword and select your target
+2. **Pick a job** — search the 4,614 postings by company or keyword and select your target
 3. **Read the gap report** — match score, missing-skill list, learning path; export to Markdown / Word, or bookmark the job
 
 > The Streamlit Cloud instance sleeps when idle: the first visit may take 1–3 minutes to wake up.
@@ -49,7 +49,7 @@ The hardest part of switching into AI is usually not effort — it is **not know
 Job posts are vague ("familiarity with distributed training is a plus" — hard requirement or not?),
 and learning material is scattered, so it is easy to spend months on the wrong things.
 
-This project turns "what the job market actually asks for" into data: 4,596 postings from 15 public
+This project turns "what the job market actually asks for" into data: 4,614 postings from 15 public
 recruiting channels, 168 granular skills with must/nice separation, compared against your resume to
 produce an actionable gap list.
 
@@ -155,8 +155,8 @@ Every number below is produced by `python scripts/eval_all.py` and re-verified i
 
 ### Corpus snapshot
 
-- **4,596** job postings / **79** companies / **15** recruiting sources
-- Zero-skill postings: **579 (12.6%)**, backfilled from similar postings at the same company
+- **4,614** job postings / **79** companies / **15** recruiting sources
+- Zero-skill postings: **586 (12.7%)**, backfilled from similar postings at the same company
 - Skill vocabulary coverage: **167/168 (99.4%)** — `ENGINEERING.DVC` has no match in the corpus yet (a corpus gap, not a vocabulary gap)
 - Learning-resource coverage: **113/168** skills (67.3%), 129 resources
 
@@ -212,7 +212,7 @@ Full details: [docs/privacy.md](docs/privacy.md).
    model (0.636).
 3. **A corpus review was unavoidable**: 1,607 postings that looked like AI jobs were actually
    non-technical or non-AI roles. Removing them took the zero-skill ratio from 22.7% to 8.0%;
-   after the 2026-12 corpus refresh it is 12.6% (579 postings), with the extraction model untouched.
+   after the 2026-12 corpus refresh it is 12.7% (586 postings), with the extraction model untouched.
 4. **A high zero-skill ratio was mostly a classification problem**, not an extractor bug: after
    splitting technical vs non-technical postings, Kuaishou dropped from 32.5% to 4.6%.
 
@@ -223,7 +223,7 @@ Full details: [docs/privacy.md](docs/privacy.md).
 - BGE is not part of automated CI metrics because the weights are large; its figures come from
   `scripts/eval_resume_match.py`
 - 30 of 79 companies have ≤ 2 postings, so those rows in the company × skill matrix are noisy
-- Publish-time coverage is 81.1% (3,729 postings); 14.0% (643) have not been re-crawled for 30+ days,
+- Publish-time coverage is 81.2% (3,747 postings); 8.7% (400) have not been re-crawled for 30+ days,
   and beyond the publish timestamp freshness relies on crawl timestamps
 
 ## Project structure

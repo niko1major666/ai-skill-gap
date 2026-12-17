@@ -16,6 +16,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import yaml  # noqa: E402
 
+from scripts.preflight_new_source import compute_demand  # noqa: E402
+from scripts.preflight_new_source import must_stats as _preflight_must_stats  # noqa: E402
 from src.extractor.evaluate import compute_span_f1, micro_average  # noqa: E402
 from src.extractor.rule_baseline import RuleBaselineExtractor  # noqa: E402
 from src.matcher.evaluate import compute_retrieval_metrics  # noqa: E402
@@ -27,6 +29,8 @@ GOLD = ROOT / "data" / "gold"
 PROCESSED = ROOT / "data" / "processed"
 EXTRACTION_SPLITS = ("jd_skills_gold_test.jsonl", "jd_skills_gold_train.jsonl", "jd_skills_gold.jsonl")
 MATCHING_SPLITS = ("skill_pair_gold.jsonl", "resume_sentence_gold.jsonl")
+# must 判定证据的三级来源（与 preflight_new_source.must_stats 的 evidence 同键）
+EVIDENCE_KINDS = ("句内", "章节", "兜底")
 
 
 def _jsonl(path: Path) -> list:
@@ -72,16 +76,42 @@ def eval_matching(tax: Taxonomy) -> list[dict]:
     return out
 
 
+def must_stats(rows: list[dict]) -> dict:
+    """硬性要求（must）统计：口径与 `scripts/preflight_new_source.py::must_stats` 完全一致。
+
+    rows: [{"text": 清洗后 JD, "skill_spans": [(skill_id, start), ...]}]，
+    调用方直接复用全语料抽取的那一趟结果（不再重扫语料）。
+    返回 {total, jobs_with_must, must_ratio, must_per_job, evidence{句内,章节,兜底}}，
+    其中 must_ratio / must_per_job 的分母都是**全语料岗位数**（含零技能岗位），
+    与 README / PROJECT_REPORT 的「60.0% / 1.80 项每岗」同口径。
+    """
+    normalized = [{"text": r.get("text") or "",
+                   "skills": [sid for sid, _ in r.get("skill_spans") or []],
+                   "skill_spans": list(r.get("skill_spans") or [])} for r in rows]
+    stats = _preflight_must_stats(normalized, compute_demand(normalized))
+    return {
+        "total": stats["total_rows"],
+        "jobs_with_must": stats["jobs_with_must"],
+        "must_ratio": stats["must_ratio"],
+        "must_per_job": stats["must_per_job"],
+        "evidence": {kind: stats["evidence"].get(kind, 0) for kind in EVIDENCE_KINDS},
+    }
+
+
 def eval_corpus(tax: Taxonomy) -> dict:
     jobs = _jsonl(PROCESSED / "jobs.jsonl")
     rule = RuleBaselineExtractor(tax)
     hit, zero = set(), 0
+    rows = []  # 全语料只抽一趟：must 统计复用这里的 span
     for j in jobs:
-        ids = {s.skill_id for s in rule.extract_spans(
-            j["job_id"], j.get("jd_clean") or j.get("jd_text", ""))}
+        text = j.get("jd_clean") or j.get("jd_text", "")
+        spans = rule.extract_spans(j["job_id"], text)
+        ids = {s.skill_id for s in spans}
         if not ids:
             zero += 1
         hit |= ids
+        rows.append({"text": text,
+                     "skill_spans": [(s.skill_id, s.start) for s in spans]})
     all_ids = {s.id for s in tax.all_skills()}
     return {
         "jobs": len(jobs),
@@ -91,6 +121,7 @@ def eval_corpus(tax: Taxonomy) -> dict:
         "skills_total": len(all_ids),
         "skills_hit": len(hit),
         "skills_missing": sorted(all_ids - hit),
+        "must": must_stats(rows),
     }
 
 
@@ -101,6 +132,14 @@ def eval_resources(tax: Taxonomy) -> dict:
     return {"skills_total": total, "skills_covered": len(blocks),
             "coverage": len(blocks) / total if total else 0.0,
             "items": sum(len(b.get("items") or []) for b in blocks)}
+
+
+def render_must_line(must: dict) -> str:
+    """§3 的 must（硬性要求）统计行；数字全部来自 `must_stats`，不含时间戳。"""
+    ev = must["evidence"]
+    return (f"- 硬性要求：**{must['must_ratio']:.1%}** 的岗位可判出 ≥1 项 must"
+            f"（平均 **{must['must_per_job']:.2f}** 项/岗；句内 {ev['句内']} / "
+            f"章节 {ev['章节']} / 兜底 {ev['兜底']}）")
 
 
 def render_markdown(extraction, matching, corpus, resources) -> str:
@@ -145,6 +184,7 @@ def render_markdown(extraction, matching, corpus, resources) -> str:
     lines += [
         f"- 学习资源覆盖：**{resources['skills_covered']}/{resources['skills_total']}** 个技能"
         f"（{resources['coverage']:.1%}），共 {resources['items']} 条资源",
+        render_must_line(corpus["must"]),
         "",
         "## 4. 回归阈值（测试中固化）",
         "",
@@ -188,6 +228,11 @@ def main() -> int:
         print(f"  {r['dataset']:<28} n={r['n']:<3} Recall@5={r['recall_at_5']:.4f} MRR={r['mrr']:.4f}")
     print(f"=== 覆盖 ===\n  语料 {corpus['jobs']} 条 / 技能 {corpus['skills_hit']}/{corpus['skills_total']}"
           f" / 资源 {resources['skills_covered']}/{resources['skills_total']}")
+    must = corpus["must"]
+    print(f"  硬性要求 {must['must_ratio']:.1%} 岗位可判出 ≥1 项 must"
+          f" / {must['must_per_job']:.2f} 项每岗"
+          f"（句内 {must['evidence']['句内']} · 章节 {must['evidence']['章节']}"
+          f" · 兜底 {must['evidence']['兜底']}）")
     print(f"\n已写入 {out}")
     return 0
 
