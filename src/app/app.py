@@ -601,8 +601,6 @@ def _render_new_skills(taxonomy, rows, counts) -> None:
     import pandas as pd
 
     st.subheader("🆕 新技能速览（移动端 7 项）")
-    st.caption("v1.11.0 补进词表的移动端技能族：客户端 / App 岗最常要；补之前词表里一条移动端技能都没有，"
-               "JD 里的 ios / android / swift / objective-c 全部抽不出来。")
     total = len(rows) or 1
     data = []
     for sid in MOBILE_SKILL_IDS:
